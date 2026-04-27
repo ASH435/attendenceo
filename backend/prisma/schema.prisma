@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  EMPLOYEE
+  TEAM_LEADER
+  ADMIN
+}
+
+model User {
+  id            String          @id @default(uuid())
+  employeeId    String          @unique
+  pin           String // Hashed PIN/Password
+  name          String
+  role          Role            @default(EMPLOYEE)
+  teamId        String?
+  team          Team?           @relation("TeamMembers", fields: [teamId], references: [id])
+  ledTeam       Team?           @relation("TeamLeader")
+  attendance    AttendanceLog[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  name      String
+  leaderId  String?  @unique
+  leader    User?    @relation("TeamLeader", fields: [leaderId], references: [id])
+  members   User[]   @relation("TeamMembers")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Geofence {
+  id        String   @id @default(uuid())
+  name      String
+  latitude  Float
+  longitude Float
+  radius    Float // in meters
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AttendanceLog {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  type       LogType // CLOCK_IN or CLOCK_OUT
+  timestamp  DateTime @default(now())
+  photoUrl   String?
+  latitude   Float
+  longitude  Float
+  isVerified Boolean  @default(false) // Verified against geofence
+  createdAt  DateTime @default(now())
+}
+
+enum LogType {
+  CLOCK_IN
+  CLOCK_OUT
+}
